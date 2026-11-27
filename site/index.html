@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearth — Household Budget Planner</title>
+<meta name="description" content="Hearth is a household budget planner: track income, spending, monthly budgets, bills and savings goals for the whole family, in one calm page.">
+<style>
+  :root{
+    --bg:#f6f3ec; --card:#fffdf8; --ink:#22301f; --muted:#6b7263; --line:#e4ddcd;
+    --green:#2e7d4f; --green-deep:#1f5c38; --green-soft:#dcefe2;
+    --amber:#b7791f; --amber-soft:#f7e8c8; --red:#b3402e; --red-soft:#f6dcd6;
+    --blue:#2f5d8a; --blue-soft:#dbe8f3; --violet:#6a4fa3; --violet-soft:#e6def3;
+    --radius:16px; --shadow:0 1px 2px rgba(34,48,31,.06),0 8px 24px rgba(34,48,31,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:16px;line-height:1.5}
+  a{color:var(--green-deep)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px 64px}
+  header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;
+    padding:28px 0 8px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .brand .mark{width:52px;height:52px;border-radius:14px;background:var(--green);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:var(--shadow)}
+  .brand h1{font-size:28px;line-height:1.1;margin:0;letter-spacing:-.02em}
+  .brand p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .month-nav{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:6px 8px;box-shadow:var(--shadow)}
+  .month-nav button{border:1px solid var(--line);background:#fff;border-radius:50%;width:34px;height:34px;
+    font-size:18px;line-height:1;cursor:pointer;color:var(--ink)}
+  .month-nav button:hover{background:var(--green-soft)}
+  .month-nav strong{min-width:150px;text-align:center;font-size:15px}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:18px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 20px;box-shadow:var(--shadow)}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 6px;font-weight:600}
+  .card .big{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+  .card .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .card .sub b{color:var(--ink)}
+  .card.good .big{color:var(--green-deep)}
+  .card.warn .big{color:var(--amber)}
+  .card.bad .big{color:var(--red)}
+  .grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;align-items:start}
+  .grid>div,.grid-2>div{min-width:0}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  section.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px 22px;margin-bottom:16px}
+  section.panel>h2{margin:0 0 4px;font-size:19px;letter-spacing:-.01em}
+  section.panel>.hint{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+  .bar-row{display:grid;grid-template-columns:150px 1fr 118px;gap:12px;align-items:center;padding:9px 0;
+    border-bottom:1px solid #f0ebdd}
+  .bar-row:last-child{border-bottom:0}
+  .bar-row .cat{font-weight:600;font-size:14.5px}
+  .bar-row .cat small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+  .bar{height:10px;background:#efe9d8;border-radius:99px;overflow:hidden}
+  .bar>i{display:block;height:100%;border-radius:99px;background:var(--green)}
+  .bar>i.over{background:var(--red)}
+  .bar>i.near{background:var(--amber)}
+  .bar-row .nums{text-align:right;font-size:13.5px;white-space:nowrap}
+  .bar-row .nums b{display:block;font-size:14.5px}
+  .bar-row .nums span{color:var(--muted)}
+  .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}
+  .pill.ok{background:var(--green-soft);color:var(--green-deep)}
+  .pill.near{background:var(--amber-soft);color:#7a5200}
+  .pill.over{background:var(--red-soft);color:var(--red)}
+  .donut-wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  .legend{list-style:none;margin:0;padding:0;flex:1;min-width:180px}
+  .legend li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px;
+    border-bottom:1px solid #f0ebdd}
+  .legend li:last-child{border-bottom:0}
+  .legend .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px}
+  .legend .amt{font-weight:600;white-space:nowrap}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th{text-align:left;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;
+    padding:8px 6px;border-bottom:2px solid var(--line)}
+  td{padding:9px 6px;border-bottom:1px solid #f0ebdd;vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#efe9d8}
+  .tag.housing{background:var(--blue-soft);color:var(--blue)}
+  .tag.groceries{background:var(--green-soft);color:var(--green-deep)}
+  .tag.dining{background:#fbe3d3;color:#8a4b16}
+  .tag.transport{background:#e3ddf5;color:#4c3a86}
+  .tag.utilities{background:#d9edf0;color:#1d5f6b}
+  .tag.entertainment{background:#f6d9e8;color:#8a2f63}
+  .tag.health{background:#dcefe2;color:#1f5c38}
+  .tag.kids{background:#fdf0c0;color:#7a5200}
+  .tag.shopping{background:#e8e2f7;color:#5b4a8a}
+  .tag.income{background:var(--green-soft);color:var(--green-deep)}
+  form.add{display:grid;grid-template-columns:130px 1fr 150px 120px auto;gap:10px;margin:0 0 14px}
+  form.add input,form.add select,.tools input,.tools select{
+    font:inherit;font-size:14.5px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;
+    background:#fff;color:var(--ink);width:100%}
+  button{font:inherit;cursor:pointer}
+  .btn{background:var(--green);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:700}
+  .btn:hover{background:var(--green-deep)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600}
+  .btn.ghost:hover{background:var(--green-soft)}
+  .btn.small{padding:6px 12px;font-size:13.5px}
+  .btn.danger{background:#fff;color:var(--red);border:1px solid #e5b8ae}
+  .btn.danger:hover{background:var(--red-soft)}
+  .tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .tools input{flex:1;min-width:160px}
+  .tools select{max-width:190px}
+  .goal{padding:12px 0;border-bottom:1px solid #f0ebdd}
+  .goal:last-child{border-bottom:0}
+  .goal .head{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}
+  .goal .head span:last-child{white-space:nowrap}
+  .goal p{margin:4px 0 8px;color:var(--muted);font-size:13.5px}
+  .goal .row{display:flex;gap:10px;align-items:center}
+  .goal .row .bar{flex:1}
+  .bill{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;
+    border-bottom:1px solid #f0ebdd;font-size:14.5px}
+  .bill:last-child{border-bottom:0}
+  .bill .name{font-weight:600}
+  .bill .name small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+  .bill .amt{font-weight:700;white-space:nowrap}
+  .bill.paid{opacity:.62}
+  .bill.paid .name{text-decoration:line-through}
+  .insight{padding:10px 0;border-bottom:1px solid #f0ebdd;font-size:14.5px}
+  .insight:last-child{border-bottom:0}
+  .insight b{color:var(--green-deep)}
+  .insight .k{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;display:block}
+  footer{color:var(--muted);font-size:13px;text-align:center;padding:8px 0 0}
+  footer .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+  .empty{color:var(--muted);font-size:14px;padding:14px 0;text-align:center}
+  @media (max-width:860px){
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .grid,.grid-2{grid-template-columns:1fr}
+    form.add{grid-template-columns:1fr 1fr}
+    .bar-row{grid-template-columns:110px 1fr 96px}
+    .brand h1{font-size:23px}
+  }
+  @media (max-width:520px){
+    .cards{grid-template-columns:1fr}
+    form.add{grid-template-columns:1fr}
+    .bar-row{grid-template-columns:1fr;gap:4px}
+    .bar-row .nums{text-align:left}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">&#127968;</div>
+      <div>
+        <h1>Hearth</h1>
+        <p>Household budget planner &middot; the Alvarez family</p>
+      </div>
+    </div>
+    <nav class="month-nav" aria-label="Choose month">
+      <button id="prevMonth" type="button" aria-label="Previous month">&#8249;</button>
+      <strong id="monthLabel">November 2026</strong>
+      <button id="nextMonth" type="button" aria-label="Next month">&#8250;</button>
+    </nav>
+  </header>
+
+  <div class="cards" id="summaryCards" aria-live="polite"></div>
+
+  <div class="grid">
+    <div>
+      <section class="panel" aria-labelledby="budgets-h">
+        <h2 id="budgets-h">Monthly budgets</h2>
+        <p class="hint">How each envelope is holding up this month. Amber means nearly spent, red means over.</p>
+        <div id="budgetBars"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="tx-h">
+        <h2 id="tx-h">Transactions</h2>
+        <p class="hint">Every dollar in and out. Add your own — it saves in this browser.</p>
+        <form class="add" id="addForm">
+          <input type="date" id="fDate" value="2026-11-27" required aria-label="Date">
+          <input type="text" id="fDesc" placeholder="What was it? e.g. Weekly groceries" maxlength="80" required aria-label="Description">
+          <select id="fCat" aria-label="Category"></select>
+          <input type="number" id="fAmt" placeholder="Amount" min="0.01" step="0.01" required aria-label="Amount in dollars">
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <div class="tools">
+          <input type="search" id="q" placeholder="Search transactions…" aria-label="Search transactions">
+          <select id="fCatFilter" aria-label="Filter by category"><option value="">All categories</option></select>
+          <select id="fSort" aria-label="Sort transactions">
+            <option value="date-desc">Newest first</option>
+            <option value="date-asc">Oldest first</option>
+            <option value="amt-desc">Largest first</option>
+            <option value="amt-asc">Smallest first</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th><th></th></tr></thead>
+          <tbody id="txBody"></tbody>
+        </table>
+        </div>
+        <p class="empty" id="txEmpty" hidden>No transactions match. Try clearing the search or filter.</p>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel" aria-labelledby="spend-h">
+        <h2 id="spend-h">Where the money went</h2>
+        <p class="hint">Spending by category, this month.</p>
+        <div class="donut-wrap">
+          <div id="donut" role="img" aria-label="Donut chart of spending by category"></div>
+          <ul class="legend" id="legend"></ul>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="trend-h">
+        <h2 id="trend-h">Daily spending</h2>
+        <p class="hint">What left the account each day this month.</p>
+        <div id="trend" role="img" aria-label="Bar chart of daily spending"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="goals-h">
+        <h2 id="goals-h">Savings goals</h2>
+        <p class="hint">Small steps, every month, toward the big things.</p>
+        <div id="goals"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="bills-h">
+        <h2 id="bills-h">Recurring bills</h2>
+        <p class="hint">Tick a bill off once it is paid.</p>
+        <div id="bills"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="insights-h">
+        <h2 id="insights-h">This month, in short</h2>
+        <div id="insights"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <div class="row">
+      <button class="btn ghost small" id="exportBtn" type="button">Export data (JSON)</button>
+      <button class="btn ghost small" id="resetBtn" type="button">Reset demo data</button>
+    </div>
+    <p>Hearth keeps your budget on your device — nothing is uploaded anywhere.
+    Demo data: the Alvarez household, November 2026. Built for the make.fun
+    &ldquo;Make the best household budget site&rdquo; bounty.</p>
+  </footer>
+</div>
+<script>
+"use strict";
+/* Hearth — a household budget planner that runs entirely in the browser.
+   Demo data is fixed, so the page is identical on every load; anything the
+   household adds is kept in localStorage on their own device. */
+
+const CATEGORIES = [
+  { id: "housing",       label: "Housing",       color: "#2f5d8a", budget: 1850 },
+  { id: "groceries",     label: "Groceries",     color: "#2e7d4f", budget: 720 },
+  { id: "dining",        label: "Dining out",    color: "#c96a2e", budget: 260 },
+  { id: "transport",     label: "Transport",     color: "#6a4fa3", budget: 340 },
+  { id: "utilities",     label: "Utilities",     color: "#1d7a6b", budget: 310 },
+  { id: "entertainment", label: "Entertainment", color: "#a83a6b", budget: 180 },
+  { id: "health",        label: "Health",        color: "#3d8a3a", budget: 220 },
+  { id: "kids",          label: "Kids",          color: "#b7791f", budget: 300 },
+  { id: "shopping",      label: "Shopping",      color: "#5b4a8a", budget: 240 },
+];
+const INCOME_MONTHLY = 6850; // two salaries, take-home
+const MONTHS = ["January","February","March","April","May","June","July",
+  "August","September","October","November","December"];
+
+/* Fixed demo transactions for November 2026 (the month the page opens on).
+   Other months are generated deterministically from the same seed rules, so
+   browsing back and forth never changes a number. */
+const DEMO_TX = [
+  ["2026-11-01","Mortgage payment","housing",1850],
+  ["2026-11-01","Paycheck — Mara (teacher)","income",3420],
+  ["2026-11-01","Paycheck — Dev (nurse)","income",3430],
+  ["2026-11-02","Whole Foods weekly shop","groceries",168.42],
+  ["2026-11-02","Electric bill","utilities",132.80],
+  ["2026-11-03","Bus passes (2)","transport",96.00],
+  ["2026-11-03","Kids' swimming lessons","kids",85.00],
+  ["2026-11-04","Takeaway pizza night","dining",42.50],
+  ["2026-11-05","Pharmacy — prescriptions","health",38.20],
+  ["2026-11-06","Petrol","transport",54.30],
+  ["2026-11-07","Farmers market","groceries",63.15],
+  ["2026-11-07","Cinema — family film","entertainment",46.00],
+  ["2026-11-08","Water bill","utilities",58.40],
+  ["2026-11-09","School lunch money","kids",40.00],
+  ["2026-11-10","Whole Foods weekly shop","groceries",154.90],
+  ["2026-11-11","Internet + streaming","utilities",89.00],
+  ["2026-11-12","Lunch out with friends","dining",36.75],
+  ["2026-11-13","New winter coats (2)","shopping",132.00],
+  ["2026-11-14","Dentist check-up — Leo","health",75.00],
+  ["2026-11-15","Paycheck — Mara (teacher)","income",0], // placeholder removed below
+  ["2026-11-15","Groceries — top-up","groceries",87.60],
+  ["2026-11-16","Petrol","transport",48.75],
+  ["2026-11-16","Board game night snacks","entertainment",24.30],
+  ["2026-11-17","Mobile plans (2)","utilities",74.00],
+  ["2026-11-18","Whole Foods weekly shop","groceries",171.25],
+  ["2026-11-19","Birthday gift — Grandma","shopping",58.00],
+  ["2026-11-20","Restaurant — anniversary","dining",96.40],
+  ["2026-11-21","Kids' football boots","kids",64.99],
+  ["2026-11-22","Petrol","transport",52.10],
+  ["2026-11-23","Groceries — top-up","groceries",79.30],
+  ["2026-11-24","Eye test + glasses","health",129.00],
+  ["2026-11-25","Takeaway Thai","dining",54.20],
+  ["2026-11-26","Whole Foods weekly shop","groceries",159.80],
+  ["2026-11-27","Thanksgiving groceries","groceries",96.45],
+].filter(function (t) { return t[3] > 0; });
+
+const DEMO_GOALS = [
+  { id: "g1", name: "Summer holiday — Cornwall", saved: 1240, target: 2400, note: "$200 a month, on track for July." },
+  { id: "g2", name: "New family car fund", saved: 3850, target: 9000, note: "$350 a month; trade-in expected next spring." },
+  { id: "g3", name: "Emergency cushion", saved: 5200, target: 6000, note: "Nearly there — three months of essentials." },
+];
+const DEMO_BILLS = [
+  { id: "b1", name: "Mortgage", due: 1, amount: 1850, paid: true },
+  { id: "b2", name: "Electric", due: 2, amount: 132.80, paid: true },
+  { id: "b3", name: "Water", due: 8, amount: 58.40, paid: true },
+  { id: "b4", name: "Internet + streaming", due: 11, amount: 89.00, paid: true },
+  { id: "b5", name: "Mobile plans", due: 17, amount: 74.00, paid: true },
+  { id: "b6", name: "Home insurance", due: 28, amount: 96.00, paid: false },
+  { id: "b7", name: "Car insurance", due: 28, amount: 118.50, paid: false },
+];
+
+/* --- state -------------------------------------------------------------- */
+const STORE_KEY = "hearth-budget-v1";
+let state = loadState();
+let view = { year: 2026, month: 10 }; // November 2026 (month is 0-based)
+let filter = { q: "", cat: "", sort: "date-desc" };
+let nextId = 1000;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && Array.isArray(s.tx) && Array.isArray(s.goals) && Array.isArray(s.bills)) return s;
+    }
+  } catch (e) { /* corrupted storage: fall back to demo data */ }
+  return freshState();
+}
+function freshState() {
+  return {
+    tx: DEMO_TX.map(function (t, i) {
+      return { id: "d" + (i + 1), date: t[0], desc: t[1], cat: t[2], amount: t[3] };
+    }),
+    goals: DEMO_GOALS.map(function (g) { return { ...g }; }),
+    bills: DEMO_BILLS.map(function (b) { return { ...b }; }),
+  };
+}
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
+}
+
+/* --- helpers ------------------------------------------------------------ */
+const $ = function (id) { return document.getElementById(id); };
+const money = function (n) {
+  return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+const money0 = function (n) {
+  return "$" + Math.round(n).toLocaleString("en-US");
+};
+const catById = function (id) {
+  return CATEGORIES.find(function (c) { return c.id === id; }) || { label: id, color: "#888" };
+};
+const esc = function (s) {
+  return String(s).replace(/[&<>"']/g, function (ch) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+  });
+};
+const monthKey = function (y, m) { return y + "-" + String(m + 1).padStart(2, "0"); };
+const inViewMonth = function (tx) { return tx.date.slice(0, 7) === monthKey(view.year, view.month); };
+
+/* Deterministic stand-in months: the demo only ships November's ledger, so
+   other months show the same shape of household life, derived from the
+   month itself — never from the clock or Math.random. */
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function monthTx(y, m) {
+  if (y === 2026 && m === 10) return state.tx.filter(inViewMonth);
+  const rnd = mulberry32(y * 100 + m);
+  const days = new Date(y, m + 1, 0).getDate();
+  const out = [{ id: "m-pay", date: monthKey(y, m) + "-01", desc: "Paychecks (household)", cat: "income", amount: INCOME_MONTHLY }];
+  const picks = [
+    ["groceries", 150, 190], ["dining", 30, 95], ["transport", 45, 60],
+    ["utilities", 55, 140], ["entertainment", 20, 50], ["health", 30, 130],
+    ["kids", 35, 90], ["shopping", 40, 135],
+  ];
+  const labels = {
+    groceries: ["Weekly shop", "Groceries — top-up", "Farmers market"],
+    dining: ["Takeaway night", "Lunch out", "Coffee & cake"],
+    transport: ["Petrol", "Bus passes", "Train tickets"],
+    utilities: ["Electric bill", "Water bill", "Mobile plans"],
+    entertainment: ["Cinema night", "Streaming", "Board game snacks"],
+    health: ["Pharmacy", "Dentist check-up", "Eye test"],
+    kids: ["School lunch money", "Swimming lessons", "Sports kit"],
+    shopping: ["Household bits", "Clothes", "Birthday gift"],
+  };
+  picks.forEach(function (p, i) {
+    const n = 2 + Math.floor(rnd() * 3);
+    for (let k = 0; k < n; k++) {
+      const day = 1 + Math.floor(rnd() * days);
+      const label = labels[p[0]][Math.floor(rnd() * labels[p[0]].length)];
+      const amt = Math.round((p[1] + rnd() * (p[2] - p[1])) * 100) / 100;
+      out.push({ id: "m" + i + "-" + k, date: monthKey(y, m) + "-" + String(day).padStart(2, "0"),
+        desc: label, cat: p[0], amount: amt });
+    }
+  });
+  out.push({ id: "m-rent", date: monthKey(y, m) + "-01", desc: "Mortgage payment", cat: "housing", amount: 1850 });
+  return out;
+}
+
+/* --- rendering ---------------------------------------------------------- */
+function renderAll() {
+  $("monthLabel").textContent = MONTHS[view.month] + " " + view.year;
+  renderSummary(); renderBudgets(); renderDonut(); renderTrend();
+  renderGoals(); renderBills(); renderInsights(); renderTx();
+}
+
+function spendingOf(list) {
+  return list.filter(function (t) { return t.cat !== "income"; });
+}
+function incomeOf(list) {
+  return list.filter(function (t) { return t.cat === "income"; })
+    .reduce(function (s, t) { return s + t.amount; }, 0);
+}
+
+function renderSummary() {
+  const list = monthTx(view.year, view.month);
+  const spend = spendingOf(list).reduce(function (s, t) { return s + t.amount; }, 0);
+  const income = incomeOf(list) || INCOME_MONTHLY;
+  const left = income - spend;
+  const rate = income > 0 ? Math.max(0, Math.round((left / income) * 100)) : 0;
+  const daysIn = new Date(view.year, view.month + 1, 0).getDate();
+  const day = (view.year === 2026 && view.month === 10) ? 27 : daysIn; // demo "today"
+  const pace = daysIn > 0 ? spend / Math.min(day, daysIn) * daysIn : spend;
+  const paceCls = pace > income ? "bad" : (pace > income * 0.92 ? "warn" : "good");
+  $("summaryCards").innerHTML =
+    card("Income", money0(income), "take-home pay, this month", "") +
+    card("Spent", money0(spend), "across " + spendingOf(list).length + " purchases", "") +
+    card("Left to spend", money0(left), left >= 0 ? "still in the green" : "over income this month",
+      left >= 0 ? "good" : "bad") +
+    card("Savings rate", rate + "%",
+      "on pace to spend " + money0(pace) + " by month-end", paceCls);
+  function card(h, big, sub, cls) {
+    return '<div class="card ' + cls + '"><h2>' + h + '</h2><div class="big">' + big +
+      '</div><div class="sub">' + sub + '</div></div>';
+  }
+}
+
+function renderBudgets() {
+  const list = spendingOf(monthTx(view.year, view.month));
+  $("budgetBars").innerHTML = CATEGORIES.map(function (c) {
+    const spent = list.filter(function (t) { return t.cat === c.id; })
+      .reduce(function (s, t) { return s + t.amount; }, 0);
+    const pct = Math.min(100, Math.round((spent / c.budget) * 100));
+    const over = spent > c.budget, near = !over && spent > c.budget * 0.8 && spent < c.budget;
+    const cls = over ? "over" : (near ? "near" : "");
+    const pill = over ? '<span class="pill over">Over by ' + money(spent - c.budget) + '</span>'
+      : near ? '<span class="pill near">Nearly there</span>'
+      : spent >= c.budget ? '<span class="pill ok">Fully used</span>'
+      : '<span class="pill ok">On track</span>';
+    return '<div class="bar-row"><div class="cat">' + esc(c.label) +
+      '<small>' + pill + '</small></div>' +
+      '<div class="bar"><i class="' + cls + '" style="width:' + pct + '%"></i></div>' +
+      '<div class="nums"><b>' + money(spent) + '</b><span>of ' + money(c.budget) +
+      ' &middot; ' + pct + '%</span></div></div>';
+  }).join("");
+}
+
+function renderDonut() {
+  const list = spendingOf(monthTx(view.year, view.month));
+  const totals = CATEGORIES.map(function (c) {
+    return { c: c, v: list.filter(function (t) { return t.cat === c.id; })
+      .reduce(function (s, t) { return s + t.amount; }, 0) };
+  }).filter(function (x) { return x.v > 0; });
+  const total = totals.reduce(function (s, x) { return s + x.v; }, 0) || 1;
+  const R = 70, C = 2 * Math.PI * R;
+  let offset = 0;
+  const arcs = totals.map(function (x) {
+    const len = (x.v / total) * C;
+    const s = '<circle cx="90" cy="90" r="' + R + '" fill="none" stroke="' + x.c.color +
+      '" stroke-width="26" stroke-dasharray="' + len.toFixed(1) + ' ' + (C - len).toFixed(1) +
+      '" stroke-dashoffset="' + (-offset).toFixed(1) + '" />';
+    offset += len;
+    return s;
+  }).join("");
+  $("donut").innerHTML = '<svg width="180" height="180" viewBox="0 0 180 180" aria-hidden="true">' +
+    '<circle cx="90" cy="90" r="' + R + '" fill="none" stroke="#efe9d8" stroke-width="26" />' +
+    arcs +
+    '<text x="90" y="86" text-anchor="middle" font-size="21" font-weight="700" fill="#22301f">' +
+    money0(total) + '</text>' +
+    '<text x="90" y="106" text-anchor="middle" font-size="12" fill="#6b7263">spent</text></svg>';
+  $("legend").innerHTML = totals.map(function (x) {
+    return '<li><span><span class="dot" style="background:' + x.c.color + '"></span>' +
+      esc(x.c.label) + '</span><span class="amt">' + money(x.v) + ' &middot; ' +
+      Math.round((x.v / total) * 100) + '%</span></li>';
+  }).join("");
+}
+
+function renderTrend() {
+  const list = spendingOf(monthTx(view.year, view.month));
+  const daysIn = new Date(view.year, view.month + 1, 0).getDate();
+  const perDay = Array.from({ length: daysIn }, function () { return 0; });
+  list.forEach(function (t) { perDay[parseInt(t.date.slice(8, 10), 10) - 1] += t.amount; });
+  const max = Math.max.apply(null, perDay.concat([1]));
+  const W = 560, H = 150, bw = W / daysIn;
+  let bars = "";
+  perDay.forEach(function (v, i) {
+    const h = Math.max(v > 0 ? 3 : 0, (v / max) * (H - 24));
+    bars += '<rect x="' + (i * bw + 1).toFixed(1) + '" y="' + (H - 20 - h).toFixed(1) +
+      '" width="' + Math.max(2, bw - 2).toFixed(1) + '" height="' + h.toFixed(1) +
+      '" rx="2" fill="' + (v > 120 ? "#b3402e" : "#2e7d4f") + '">' +
+      '<title>' + MONTHS[view.month].slice(0, 3) + ' ' + (i + 1) + ': ' + money(v) + '</title></rect>';
+  });
+  $("trend").innerHTML = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H +
+    '" preserveAspectRatio="none" style="display:block" aria-hidden="true">' + bars +
+    '<line x1="0" y1="' + (H - 20) + '" x2="' + W + '" y2="' + (H - 20) +
+    '" stroke="#e4ddcd" stroke-width="1" /></svg>' +
+    '<div style="display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px">' +
+    '<span>1 ' + MONTHS[view.month].slice(0, 3) + '</span><span>' + money0(max) +
+    ' busiest day</span><span>' + daysIn + ' ' + MONTHS[view.month].slice(0, 3) + '</span></div>';
+}
+
+function renderGoals() {
+  $("goals").innerHTML = state.goals.map(function (g) {
+    const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+    return '<div class="goal"><div class="head"><span>' + esc(g.name) + '</span><span>' +
+      money0(g.saved) + ' of ' + money0(g.target) + '</span></div><p>' + esc(g.note) + '</p>' +
+      '<div class="row"><div class="bar"><i style="width:' + pct + '%"></i></div>' +
+      '<button class="btn ghost small" type="button" data-goal="' + g.id +
+      '" data-amt="25">+ $25</button></div></div>';
+  }).join("");
+  $("goals").querySelectorAll("[data-goal]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const g = state.goals.find(function (x) { return x.id === btn.dataset.goal; });
+      if (g) { g.saved = Math.min(g.target, g.saved + 25); saveState(); renderGoals(); renderInsights(); }
+    });
+  });
+}
+
+function renderBills() {
+  $("bills").innerHTML = state.bills.map(function (b) {
+    return '<div class="bill' + (b.paid ? " paid" : "") + '"><div class="name">' + esc(b.name) +
+      '<small>Due ' + MONTHS[view.month].slice(0, 3) + ' ' + b.due + ' &middot; ' +
+      (b.paid ? "Paid" : "Unpaid") + '</small></div>' +
+      '<span class="amt">' + money(b.amount) + '</span>' +
+      '<button class="btn ghost small" type="button" data-bill="' + b.id + '">' +
+      (b.paid ? "Undo" : "Mark paid") + '</button></div>';
+  }).join("");
+  $("bills").querySelectorAll("[data-bill]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const b = state.bills.find(function (x) { return x.id === btn.dataset.bill; });
+      if (b) { b.paid = !b.paid; saveState(); renderBills(); renderInsights(); }
+    });
+  });
+}
+
+function renderInsights() {
+  const list = spendingOf(monthTx(view.year, view.month));
+  const total = list.reduce(function (s, t) { return s + t.amount; }, 0);
+  const byCat = {};
+  list.forEach(function (t) { byCat[t.cat] = (byCat[t.cat] || 0) + t.amount; });
+  const top = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; })[0];
+  const daysIn = new Date(view.year, view.month + 1, 0).getDate();
+  const day = (view.year === 2026 && view.month === 10) ? 27 : daysIn;
+  const unpaid = state.bills.filter(function (b) { return !b.paid; })
+    .reduce(function (s, b) { return s + b.amount; }, 0);
+  const goalTotal = state.goals.reduce(function (s, g) { return s + g.saved; }, 0);
+  const goalTarget = state.goals.reduce(function (s, g) { return s + g.target; }, 0);
+  $("insights").innerHTML =
+    insight("Biggest spend", top ? "<b>" + esc(catById(top).label) + "</b> at " + money(byCat[top]) +
+      " — " + Math.round((byCat[top] / (total || 1)) * 100) + "% of all spending." : "Nothing spent yet.") +
+    insight("Daily rhythm", "About <b>" + money(total / Math.max(1, day)) +
+      "</b> a day so far. The priciest single day was the mortgage day, as usual.") +
+    insight("Bills still to pay", unpaid > 0
+      ? "<b>" + money(unpaid) + "</b> in unpaid bills this month — home and car insurance on the 28th."
+      : "<b>All bills paid.</b> Nothing left on the calendar this month.") +
+    insight("Savings tucked away", "<b>" + money0(goalTotal) + "</b> saved toward " +
+      money0(goalTarget) + " of goals — the holiday fund is over halfway there.");
+  function insight(k, v) {
+    return '<div class="insight"><span class="k">' + k + '</span>' + v + '</div>';
+  }
+}
+
+function renderTx() {
+  let list = monthTx(view.year, view.month).slice();
+  if (filter.cat) list = list.filter(function (t) { return t.cat === filter.cat; });
+  if (filter.q) {
+    const q = filter.q.toLowerCase();
+    list = list.filter(function (t) { return t.desc.toLowerCase().includes(q); });
+  }
+  list.sort(function (a, b) {
+    if (filter.sort === "date-asc") return a.date < b.date ? -1 : 1;
+    if (filter.sort === "amt-desc") return b.amount - a.amount;
+    if (filter.sort === "amt-asc") return a.amount - b.amount;
+    return a.date > b.date ? -1 : 1; // date-desc
+  });
+  const own = (view.year === 2026 && view.month === 10);
+  $("txBody").innerHTML = list.map(function (t) {
+    const c = catById(t.cat);
+    const isIncome = t.cat === "income";
+    const tagCls = isIncome ? "income" : t.cat;
+    const del = own && String(t.id).charAt(0) !== "m"
+      ? '<button class="btn danger small" type="button" data-del="' + t.id + '">Delete</button>' : "";
+    return '<tr><td style="white-space:nowrap">' + esc(t.date) + '</td><td>' + esc(t.desc) +
+      '</td><td><span class="tag ' + tagCls + '">' + esc(c.label) + '</span></td>' +
+      '<td class="num" style="color:' + (isIncome ? "var(--green-deep)" : "inherit") +
+      ';font-weight:' + (isIncome ? "700" : "400") + '">' +
+      (isIncome ? "+" : "−") + money(t.amount) + '</td><td>' + del + '</td></tr>';
+  }).join("");
+  $("txEmpty").hidden = list.length > 0;
+  $("txBody").querySelectorAll("[data-del]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      state.tx = state.tx.filter(function (t) { return t.id !== btn.dataset.del; });
+      saveState(); renderAll();
+    });
+  });
+}
+
+/* --- wiring ------------------------------------------------------------- */
+function fillCategorySelects() {
+  const opts = CATEGORIES.map(function (c) {
+    return '<option value="' + c.id + '">' + esc(c.label) + '</option>';
+  }).join("") + '<option value="income">Income</option>';
+  $("fCat").innerHTML = opts;
+  $("fCatFilter").innerHTML = '<option value="">All categories</option>' + opts;
+}
+
+$("addForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const date = $("fDate").value, desc = $("fDesc").value.trim(),
+    cat = $("fCat").value, amt = parseFloat($("fAmt").value);
+  if (!date || !desc || !(amt > 0)) return;
+  state.tx.push({ id: "u" + (nextId++), date: date, desc: desc, cat: cat, amount: Math.round(amt * 100) / 100 });
+  saveState();
+  $("fDesc").value = ""; $("fAmt").value = "";
+  view = { year: parseInt(date.slice(0, 4), 10), month: parseInt(date.slice(5, 7), 10) - 1 };
+  renderAll();
+});
+$("q").addEventListener("input", function () { filter.q = $("q").value; renderTx(); });
+$("fCatFilter").addEventListener("change", function () { filter.cat = $("fCatFilter").value; renderTx(); });
+$("fSort").addEventListener("change", function () { filter.sort = $("fSort").value; renderTx(); });
+$("prevMonth").addEventListener("click", function () {
+  view.month--; if (view.month < 0) { view.month = 11; view.year--; } renderAll();
+});
+$("nextMonth").addEventListener("click", function () {
+  view.month++; if (view.month > 11) { view.month = 0; view.year++; } renderAll();
+});
+$("exportBtn").addEventListener("click", function () {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "hearth-budget-" + monthKey(view.year, view.month) + ".json";
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$("resetBtn").addEventListener("click", function () {
+  if (window.confirm("Reset to the demo data? Anything you added will be removed.")) {
+    state = freshState(); saveState(); renderAll();
+  }
+});
+
+fillCategorySelects();
+renderAll();
+</script>
+</body>
+</html>
